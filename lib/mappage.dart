@@ -1,19 +1,20 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'learnpage.dart';
 import 'progress_manager.dart';
 
 class LevelNodeData {
   final int level;
-  final double topFactor;
-  final double leftFactor;
+  final double centerYFactor;
+  final double centerXFactor;
   final Color activeColor;
   final int requiredKeys;
   final bool isComingSoon;
 
   const LevelNodeData({
     required this.level,
-    required this.topFactor,
-    required this.leftFactor,
+    required this.centerYFactor,
+    required this.centerXFactor,
     required this.activeColor,
     required this.requiredKeys,
     this.isComingSoon = false,
@@ -47,51 +48,93 @@ class _MapPageState extends State<MapPage> {
     5: 0,
   };
 
-  // Koordinat sudah dipresisikan dengan lekukan jalan & syarat kunci baru
+  // Titik tengah persis di setiap tikungan jalan kuning (Level 1 bawah -> Level 9 atas)
   final List<LevelNodeData> levels = const [
     LevelNodeData(
       level: 1,
-      topFactor: 0.71,
-      leftFactor: 0.67,
+      centerYFactor: 0.858,
+      centerXFactor: 0.700,
       activeColor: Color(0xFFFF4136), // Merah
       requiredKeys: 2,
     ),
     LevelNodeData(
       level: 2,
-      topFactor: 0.56,
-      leftFactor: 0.16,
+      centerYFactor: 0.752,
+      centerXFactor: 0.210,
       activeColor: Color(0xFFFFD230), // Kuning
       requiredKeys: 3,
     ),
     LevelNodeData(
       level: 3,
-      topFactor: 0.42,
-      leftFactor: 0.68,
+      centerYFactor: 0.660,
+      centerXFactor: 0.750,
       activeColor: Color(0xFF1F8A70), // Hijau Tosca
       requiredKeys: 4,
     ),
     LevelNodeData(
       level: 4,
-      topFactor: 0.28,
-      leftFactor: 0.16,
+      centerYFactor: 0.562,
+      centerXFactor: 0.230,
       activeColor: Color(0xFF0099E5), // Biru
       requiredKeys: 4,
     ),
     LevelNodeData(
       level: 5,
-      topFactor: 0.13,
-      leftFactor: 0.67,
+      centerYFactor: 0.472,
+      centerXFactor: 0.750,
       activeColor: Color(0xFF7B2CBF), // Ungu
       requiredKeys: 5,
     ),
+    // Level 6: di tikungan atas Level 5 -> Pop-up Coming Soon
     LevelNodeData(
       level: 6,
-      topFactor: -0.02, // Ujung jalan kiri atas
-      leftFactor: 0.16,
+      centerYFactor: 0.376,
+      centerXFactor: 0.245,
       activeColor: Colors.grey,
       requiredKeys: 999,
       isComingSoon: true,
     ),
+    // Level 7 - 9: tertutup kabut awan bertahap
+    LevelNodeData(
+      level: 7,
+      centerYFactor: 0.280,
+      centerXFactor: 0.655,
+      activeColor: Colors.grey,
+      requiredKeys: 999,
+      isComingSoon: true,
+    ),
+    LevelNodeData(
+      level: 8,
+      centerYFactor: 0.182,
+      centerXFactor: 0.250,
+      activeColor: Colors.grey,
+      requiredKeys: 999,
+      isComingSoon: true,
+    ),
+    LevelNodeData(
+      level: 9,
+      centerYFactor: 0.088,
+      centerXFactor: 0.665,
+      activeColor: Colors.grey,
+      requiredKeys: 999,
+      isComingSoon: true,
+    ),
+  ];
+
+  // Tumpukan awan bertahap sampai benar-benar menutup batas paling atas (-0.06) tanpa celah hijau
+  final List _cloudLayers = const [
+    {'top': 0.315, 'opacity': 0.22, 'offsetX': -12.0, 'flip': false},
+    {'top': 0.285, 'opacity': 0.35, 'offsetX': 14.0, 'flip': true},
+    {'top': 0.255, 'opacity': 0.48, 'offsetX': -8.0, 'flip': false},
+    {'top': 0.225, 'opacity': 0.62, 'offsetX': 10.0, 'flip': true},
+    {'top': 0.190, 'opacity': 0.74, 'offsetX': -14.0, 'flip': false},
+    {'top': 0.155, 'opacity': 0.84, 'offsetX': 12.0, 'flip': true},
+    {'top': 0.120, 'opacity': 0.91, 'offsetX': -10.0, 'flip': false},
+    {'top': 0.080, 'opacity': 0.96, 'offsetX': 14.0, 'flip': true},
+    {'top': 0.040, 'opacity': 1.00, 'offsetX': -8.0, 'flip': false},
+    {'top': 0.000, 'opacity': 1.00, 'offsetX': 10.0, 'flip': true},
+    {'top': -0.035, 'opacity': 1.00, 'offsetX': -12.0, 'flip': false},
+    {'top': -0.065, 'opacity': 1.00, 'offsetX': 0.0, 'flip': true},
   ];
 
   @override
@@ -111,22 +154,45 @@ class _MapPageState extends State<MapPage> {
     });
   }
 
+  bool _isPreviousLevelFinished(int level) {
+    if (level <= 1) return true;
+    final prevUnlocked = unlockedLevels[level - 1] ?? false;
+    final prevStars = levelStars[level - 1] ?? 0;
+    return prevUnlocked && prevStars > 0;
+  }
+
   void _onNodeTap(LevelNodeData data) {
     if (data.isComingSoon) {
-      _showComingSoonPopup();
+      _showInfoLockedPopup(
+        badgeTitle: 'Level ${data.level}',
+        mainMessage: 'Coming Soon',
+        subMessage: 'New levels are on the way!',
+      );
+      return;
+    }
+
+    if (!_isPreviousLevelFinished(data.level)) {
+      _showInfoLockedPopup(
+        badgeTitle: 'Level ${data.level}',
+        mainMessage: 'Locked!',
+        subMessage: 'Finish Level ${data.level - 1} first!',
+      );
       return;
     }
 
     final isUnlocked = unlockedLevels[data.level] ?? false;
     if (!isUnlocked) {
-      _showLockedPopup(data);
+      _showUnlockPopup(data);
     } else {
       _showPlayPopup(data);
     }
   }
 
-  // Pop-up khusus ujung atas kiri (Coming Soon & tidak bisa di-unlock)
-  void _showComingSoonPopup() {
+  void _showInfoLockedPopup({
+    required String badgeTitle,
+    required String mainMessage,
+    required String subMessage,
+  }) {
     showDialog(
       context: context,
       builder: (dialogContext) {
@@ -154,53 +220,56 @@ class _MapPageState extends State<MapPage> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text(
-                      'Coming Soon',
-                      style: TextStyle(
-                        color: Color(0xFF5C4700),
+                    Text(
+                      mainMessage,
+                      style: const TextStyle(
+                        color: Color(0xFFD90429),
                         fontSize: 22,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
                     const SizedBox(height: 6),
-                    const Text(
-                      'New levels are on the way!',
+                    Text(
+                      subMessage,
                       textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: Color(0xFF7A5E00),
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
+                      style: const TextStyle(
+                        color: Color(0xFF5C4700),
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                     const SizedBox(height: 20),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 28, vertical: 10),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF999999),
-                        borderRadius: BorderRadius.circular(20),
-                        boxShadow: const [
-                          BoxShadow(
-                            color: Color(0xFF707070),
-                            offset: Offset(0, 4),
-                          ),
-                        ],
-                      ),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.lock_rounded,
-                              color: Colors.white, size: 18),
-                          SizedBox(width: 6),
-                          Text(
-                            'Locked',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
+                    GestureDetector(
+                      onTap: () => Navigator.pop(dialogContext),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 28, vertical: 10),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF999999),
+                          borderRadius: BorderRadius.circular(20),
+                          boxShadow: const [
+                            BoxShadow(
+                              color: Color(0xFF707070),
+                              offset: Offset(0, 4),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.lock_rounded,
+                                color: Colors.white, size: 18),
+                            SizedBox(width: 6),
+                            Text(
+                              'Locked',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ],
@@ -214,9 +283,9 @@ class _MapPageState extends State<MapPage> {
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(color: const Color(0xFFEBC010), width: 2),
                 ),
-                child: const Text(
-                  'Next World',
-                  style: TextStyle(
+                child: Text(
+                  badgeTitle,
+                  style: const TextStyle(
                     color: Colors.white,
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
@@ -230,7 +299,7 @@ class _MapPageState extends State<MapPage> {
     );
   }
 
-  void _showLockedPopup(LevelNodeData data) {
+  void _showUnlockPopup(LevelNodeData data) {
     final canUnlock = availableKeys >= data.requiredKeys;
 
     showDialog(
@@ -451,95 +520,186 @@ class _MapPageState extends State<MapPage> {
 
   @override
   Widget build(BuildContext context) {
-    final size = MediaQuery.of(context).size;
+    final screenWidth = MediaQuery.of(context).size.width;
 
     return Scaffold(
       extendBody: true,
+      backgroundColor: const Color(0xFFEDEDED),
       bottomNavigationBar: const CustomBottomNavBar(activeTab: 0),
       body: Stack(
         children: [
-          Positioned.fill(
-            child: Image.asset(
-              'assets/map_bg.png',
-              fit: BoxFit.cover,
-            ),
-          ),
-          ...levels.map((data) {
-            final isUnlocked =
-                !data.isComingSoon && (unlockedLevels[data.level] ?? false);
-            final stars = levelStars[data.level] ?? 0;
+          // ClampingScrollPhysics mengunci batas scroll agar mentok pas di awan atas & jalan bawah tanpa membal
+          SingleChildScrollView(
+            reverse: true,
+            physics: const ClampingScrollPhysics(),
+            child: Stack(
+              clipBehavior: Clip.hardEdge,
+              children: [
+                Image.asset(
+                  'assets/long_map_bg.png',
+                  width: screenWidth,
+                  fit: BoxFit.fitWidth,
+                ),
 
-            return Positioned(
-              top: size.height * data.topFactor,
-              left: size.width * data.leftFactor,
-              child: GestureDetector(
-                onTap: () => _onNodeTap(data),
-                child: SizedBox(
-                  width: 68,
-                  height: 92,
-                  child: Stack(
-                    alignment: Alignment.bottomCenter,
-                    children: [
-                      // Bintang mengambang di atas lingkaran tanpa menggeser titik lingkaran
-                      if (isUnlocked && stars > 0)
-                        Positioned(
-                          top: 0,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: List.generate(3, (index) {
-                              return Transform.translate(
-                                offset: Offset(0, index == 1 ? -4 : 0),
-                                child: Icon(
-                                  Icons.star_rounded,
-                                  size: 22,
-                                  color: index < stars
-                                      ? const Color(0xFFFFD62C)
-                                      : Colors.black26,
-                                ),
-                              );
-                            }),
-                          ),
-                        ),
+                Positioned.fill(
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final double naturalMapHeight = constraints.maxHeight;
+                      final double naturalMapWidth = constraints.maxWidth;
 
-                      // Lingkaran Node selalu terkunci presisi di bagian bawah SizedBox
-                      isUnlocked
-                          ? Container(
-                              width: 64,
-                              height: 64,
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                color: data.activeColor,
-                                shape: BoxShape.circle,
-                                boxShadow: const [
-                                  BoxShadow(
-                                    color: Colors.black26,
-                                    blurRadius: 4,
-                                    offset: Offset(0, 4),
+                      final double nodeDiameter = naturalMapWidth * 0.215;
+                      const double starAreaHeight = 28.0;
+
+                      return Stack(
+                        clipBehavior: Clip.hardEdge,
+                        children: [
+                          // Node Level 1 - 9
+                          ...levels.map((data) {
+                            final isUnlocked = !data.isComingSoon &&
+                                (unlockedLevels[data.level] ?? false);
+                            final stars = levelStars[data.level] ?? 0;
+
+                            final double circleCenterX =
+                                naturalMapWidth * data.centerXFactor;
+                            final double circleCenterY =
+                                naturalMapHeight * data.centerYFactor;
+
+                            final double boxLeft =
+                                circleCenterX - (nodeDiameter / 2);
+                            final double boxTop = circleCenterY -
+                                (nodeDiameter / 2) -
+                                starAreaHeight;
+
+                            return Positioned(
+                              top: boxTop,
+                              left: boxLeft,
+                              child: GestureDetector(
+                                onTap: () => _onNodeTap(data),
+                                child: SizedBox(
+                                  width: nodeDiameter,
+                                  height: nodeDiameter + starAreaHeight,
+                                  child: Stack(
+                                    alignment: Alignment.bottomCenter,
+                                    children: [
+                                      if (isUnlocked && stars > 0)
+                                        Positioned(
+                                          top: 0,
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: List.generate(3, (index) {
+                                              return Transform.translate(
+                                                offset: Offset(
+                                                    0, index == 1 ? -4 : 0),
+                                                child: Icon(
+                                                  Icons.star_rounded,
+                                                  size: 24,
+                                                  color: index < stars
+                                                      ? const Color(0xFFFFD62C)
+                                                      : Colors.black26,
+                                                ),
+                                              );
+                                            }),
+                                          ),
+                                        ),
+                                      isUnlocked
+                                          ? Container(
+                                              width: nodeDiameter,
+                                              height: nodeDiameter,
+                                              alignment: Alignment.center,
+                                              decoration: BoxDecoration(
+                                                color: data.activeColor,
+                                                shape: BoxShape.circle,
+                                                border: Border.all(
+                                                  color: Colors.white
+                                                      .withValues(alpha: 0.45),
+                                                  width: 3.5,
+                                                ),
+                                                boxShadow: const [
+                                                  BoxShadow(
+                                                    color: Colors.black26,
+                                                    blurRadius: 6,
+                                                    offset: Offset(0, 4),
+                                                  ),
+                                                ],
+                                              ),
+                                              child: Text(
+                                                '${data.level}',
+                                                style: TextStyle(
+                                                  fontSize: nodeDiameter * 0.42,
+                                                  fontWeight: FontWeight.w900,
+                                                  color: Colors.black
+                                                      .withValues(alpha: 0.35),
+                                                ),
+                                              ),
+                                            )
+                                          : Container(
+                                              width: nodeDiameter,
+                                              height: nodeDiameter,
+                                              decoration: const BoxDecoration(
+                                                shape: BoxShape.circle,
+                                                boxShadow: [
+                                                  BoxShadow(
+                                                    color: Colors.black26,
+                                                    blurRadius: 6,
+                                                    offset: Offset(0, 4),
+                                                  ),
+                                                ],
+                                              ),
+                                              child: ClipOval(
+                                                child: Image.asset(
+                                                  'assets/node_locked.png',
+                                                  width: nodeDiameter,
+                                                  height: nodeDiameter,
+                                                  fit: BoxFit.cover,
+                                                ),
+                                              ),
+                                            ),
+                                    ],
                                   ),
-                                ],
-                              ),
-                              child: Text(
-                                '${data.level}',
-                                style: TextStyle(
-                                  fontSize: 28,
-                                  fontWeight: FontWeight.w900,
-                                  color: Colors.black.withValues(alpha: 0.35),
                                 ),
                               ),
-                            )
-                          : Image.asset(
-                              'assets/node_locked.png',
-                              width: 64,
-                              height: 64,
-                            ),
-                    ],
+                            );
+                          }),
+
+                          // Tumpukan Kabut Awan Bertahap sampai menutupi puncak atas layar
+                          ..._cloudLayers.map((layer) {
+                            final double topRatio = layer['top'] as double;
+                            final double opacityVal =
+                                layer['opacity'] as double;
+                            final double offsetX = layer['offsetX'] as double;
+                            final bool flipHorizontal = layer['flip'] as bool;
+
+                            return Positioned(
+                              top: naturalMapHeight * topRatio,
+                              left: -28 + offsetX,
+                              right: -28 - offsetX,
+                              child: IgnorePointer(
+                                child: Opacity(
+                                  opacity: opacityVal,
+                                  child: Transform(
+                                    alignment: Alignment.center,
+                                    transform: Matrix4.rotationY(
+                                        flipHorizontal ? math.pi : 0),
+                                    child: Image.asset(
+                                      'assets/cloud.png',
+                                      width: naturalMapWidth + 56,
+                                      fit: BoxFit.fitWidth,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            );
+                          }),
+                        ],
+                      );
+                    },
                   ),
                 ),
-              ),
-            );
-          }),
+              ],
+            ),
+          ),
 
-          // Status Bar Atas (Total Bintang & Saldo Kunci)
+          // Status Bar Melayang di Pojok Kiri Atas
           Positioned(
             top: MediaQuery.of(context).padding.top + 14,
             left: 20,
@@ -548,6 +708,13 @@ class _MapPageState extends State<MapPage> {
               decoration: BoxDecoration(
                 color: const Color(0xFF1E1E1E),
                 borderRadius: BorderRadius.circular(20),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.2),
+                    blurRadius: 8,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
               ),
               child: Row(
                 children: [

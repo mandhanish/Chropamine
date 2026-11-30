@@ -3,7 +3,9 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'learnpage.dart';
 import 'learning_data.dart';
+import 'profilepage.dart';
 import 'quiz_flow_widgets.dart';
+import 'theme_manager.dart';
 
 class LearningPage extends StatefulWidget {
   final HarmonyItem item;
@@ -144,38 +146,53 @@ class _LearningPageState extends State<LearningPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      extendBody: true,
-      backgroundColor: _isQuizMode ? widget.item.primaryColor : Colors.white,
-      bottomNavigationBar: const CustomBottomNavBar(),
-      body: SafeArea(
-        bottom: false,
-        child: _isQuizMode
-            ? QuizFlowWidget(
-                pageController: _quizPageController,
-                currentQuizIndex: _currentQuizIndex,
-                secondsRemaining: _secondsRemaining,
-                isTimedOut: _isTimedOut,
-                schemeTitle: widget.item.title,
-                questions: _activeQuestions,
-                selectedAnswers: _selectedAnswers,
-                sessionEarnedKeys: _sessionEarnedKeys,
-                alreadyEarnedKeys: widget.alreadyEarnedKeys,
-                onAnswerSelected: _onAnswerSelected,
-                onRetryLearning: _retryLearning,
-                onResetQuiz: _resetQuiz,
-                onFinish: () => Navigator.pop(context, _sessionEarnedKeys),
-              )
-            : _buildVerticalComicFlow(),
-      ),
+    return ValueListenableBuilder<bool>(
+      valueListenable: ThemeManager.isDarkMode,
+      builder: (context, isDark, _) {
+        final bgColor = _isQuizMode
+            ? widget.item.primaryColor
+            : (isDark ? ThemeManager.darkBg : Colors.white);
+
+        return Scaffold(
+          extendBody: true,
+          backgroundColor: bgColor,
+          bottomNavigationBar: const CustomBottomNavBar(),
+          body: SafeArea(
+            bottom: false,
+            child: _isQuizMode
+                ? QuizFlowWidget(
+                    pageController: _quizPageController,
+                    currentQuizIndex: _currentQuizIndex,
+                    secondsRemaining: _secondsRemaining,
+                    isTimedOut: _isTimedOut,
+                    schemeTitle: widget.item.title,
+                    questions: _activeQuestions,
+                    selectedAnswers: _selectedAnswers,
+                    sessionEarnedKeys: _sessionEarnedKeys,
+                    alreadyEarnedKeys: widget.alreadyEarnedKeys,
+                    onAnswerSelected: _onAnswerSelected,
+                    onRetryLearning: _retryLearning,
+                    onResetQuiz: _resetQuiz,
+                    onFinish: () =>
+                        Navigator.pop(context, _sessionEarnedKeys),
+                  )
+                : _buildVerticalComicFlow(isDark),
+          ),
+        );
+      },
     );
   }
 
   // --- ALUR BELAJAR: 2 SLIDE PEMBUKA + KOMIK + START QUIZ ---
-  Widget _buildVerticalComicFlow() {
+  Widget _buildVerticalComicFlow(bool isDark) {
     final slides = comicSlides;
-    // Total halaman: 2 slide pembuka + jumlah frame komik + 1 slide tombol Start Quiz di akhir
     final totalPages = 2 + slides.length + 1;
+    final pillBg = isDark ? ThemeManager.darkSurface : Colors.white;
+    final textColor = isDark ? Colors.white : Colors.black87;
+    final trackColor =
+        isDark ? const Color(0xFF2D313E) : const Color(0xFFE9ECEF);
+    final thumbColor =
+        isDark ? const Color(0xFF6B7280) : const Color(0xFFADB5BD);
 
     return Stack(
       children: [
@@ -185,15 +202,14 @@ class _LearningPageState extends State<LearningPage> {
           itemCount: totalPages,
           itemBuilder: (context, index) {
             if (index == 0) {
-              return _buildIntroSlide1(); // Slide 1: Kenalan dengan...
+              return _buildIntroSlide1(isDark);
             } else if (index == 1) {
-              return _buildIntroSlide2(); // Slide 2: Apa itu ... ? + Frame Merah & "Slide ↑"
+              return _buildIntroSlide2(isDark);
             } else if (index >= 2 && index < 2 + slides.length) {
               final comicIndex = index - 2;
-              return _buildComicSlideItem(
-                  slides[comicIndex]); // Slide Komik dengan Frame Merah
+              return _buildComicSlideItem(slides[comicIndex], isDark);
             } else {
-              return _buildSlideStartQuiz(); // Slide Terakhir: Tombol Start Quiz
+              return _buildSlideStartQuiz();
             }
           },
         ),
@@ -212,43 +228,59 @@ class _LearningPageState extends State<LearningPage> {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: pillBg,
                     borderRadius: BorderRadius.circular(20),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.08),
+                        color: Colors.black
+                            .withValues(alpha: isDark ? 0.25 : 0.08),
                         blurRadius: 10,
                         offset: const Offset(0, 4),
                       ),
                     ],
                   ),
-                  child: const Row(
+                  child: Row(
                     children: [
                       Icon(Icons.arrow_back_ios_new,
-                          size: 14, color: Colors.black87),
-                      SizedBox(width: 6),
-                      Text('Chropamine',
-                          style: TextStyle(
-                              fontWeight: FontWeight.bold, fontSize: 13)),
+                          size: 14, color: textColor),
+                      const SizedBox(width: 6),
+                      Text(
+                        'Chropamine',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 13,
+                          color: textColor,
+                        ),
+                      ),
                     ],
                   ),
                 ),
               ),
-              Container(
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.08),
-                      blurRadius: 8,
-                      offset: const Offset(0, 4),
+              GestureDetector(
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const ProfilePage(fromTab: 2),
                     ),
-                  ],
+                  );
+                },
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: pillBg,
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black
+                            .withValues(alpha: isDark ? 0.25 : 0.08),
+                        blurRadius: 8,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  padding: const EdgeInsets.all(4),
+                  child: Icon(Icons.person, size: 22, color: textColor),
                 ),
-                padding: const EdgeInsets.all(4),
-                child:
-                    const Icon(Icons.person, size: 22, color: Colors.black87),
               ),
             ],
           ),
@@ -273,7 +305,7 @@ class _LearningPageState extends State<LearningPage> {
                     Container(
                       width: 4,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFE9ECEF),
+                        color: trackColor,
                         borderRadius: BorderRadius.circular(4),
                       ),
                     ),
@@ -283,7 +315,7 @@ class _LearningPageState extends State<LearningPage> {
                         width: 4,
                         height: thumbHeight,
                         decoration: BoxDecoration(
-                          color: const Color(0xFFADB5BD),
+                          color: thumbColor,
                           borderRadius: BorderRadius.circular(4),
                         ),
                       ),
@@ -299,7 +331,7 @@ class _LearningPageState extends State<LearningPage> {
   }
 
   // Slide Pembuka 1: "Kenalan dengan [Skema]!" + Wheel Graphic
-  Widget _buildIntroSlide1() {
+  Widget _buildIntroSlide1(bool isDark) {
     return Stack(
       children: [
         Padding(
@@ -309,10 +341,11 @@ class _LearningPageState extends State<LearningPage> {
             children: [
               Text(
                 'Kenalan dengan\n${widget.item.title}!',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.w800,
                   height: 1.25,
+                  color: isDark ? Colors.white : Colors.black87,
                 ),
               ),
             ],
@@ -325,8 +358,10 @@ class _LearningPageState extends State<LearningPage> {
             width: 320,
             height: 320,
             child: CustomPaint(
-              painter:
-                  DynamicSchemeWheelPainter(schemeTitle: widget.item.title),
+              painter: DynamicSchemeWheelPainter(
+                schemeTitle: widget.item.title,
+                isDark: isDark,
+              ),
             ),
           ),
         ),
@@ -335,7 +370,10 @@ class _LearningPageState extends State<LearningPage> {
   }
 
   // Slide Pembuka 2: "Apa itu [Skema]?" dengan Frame Merah & Teks "Slide ↑"
-  Widget _buildIntroSlide2() {
+  Widget _buildIntroSlide2(bool isDark) {
+    final textColor = isDark ? Colors.white : Colors.black87;
+    final cardBg = isDark ? ThemeManager.darkSurface : Colors.white;
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(36, 75, 24, 90),
       child: Column(
@@ -343,10 +381,10 @@ class _LearningPageState extends State<LearningPage> {
         children: [
           Text(
             'Apa itu ${widget.item.title}?',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.w800,
-              color: Colors.black87,
+              color: textColor,
             ),
           ),
           const SizedBox(height: 16),
@@ -354,22 +392,21 @@ class _LearningPageState extends State<LearningPage> {
             child: Container(
               width: double.infinity,
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: cardBg,
                 borderRadius: BorderRadius.circular(24),
-                // Frame Merah Lengkung sesuai desain
                 border: Border.all(
                   color: const Color(0xFFFF3B30),
                   width: 4.0,
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.05),
+                    color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.05),
                     blurRadius: 10,
                     offset: const Offset(0, 4),
                   ),
                 ],
               ),
-              child: const Center(
+              child: Center(
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -378,14 +415,14 @@ class _LearningPageState extends State<LearningPage> {
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
-                        color: Colors.black87,
+                        color: textColor,
                       ),
                     ),
-                    SizedBox(width: 6),
+                    const SizedBox(width: 6),
                     Icon(
                       Icons.arrow_upward_rounded,
                       size: 20,
-                      color: Colors.black87,
+                      color: textColor,
                     ),
                   ],
                 ),
@@ -398,7 +435,10 @@ class _LearningPageState extends State<LearningPage> {
   }
 
   // Slide Komik Per Frame dengan Border/Frame Merah Melengkung
-  Widget _buildComicSlideItem(ComicSlideData slide) {
+  Widget _buildComicSlideItem(ComicSlideData slide, bool isDark) {
+    final cardBg =
+        isDark ? ThemeManager.darkSurface : const Color(0xFFF8F9FA);
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(36, 75, 24, 90),
       child: Column(
@@ -408,16 +448,15 @@ class _LearningPageState extends State<LearningPage> {
             child: Container(
               width: double.infinity,
               decoration: BoxDecoration(
-                color: const Color(0xFFF8F9FA),
+                color: cardBg,
                 borderRadius: BorderRadius.circular(24),
-                // Frame Merah Lengkung untuk Komik
                 border: Border.all(
                   color: const Color(0xFFFF3B30),
                   width: 4.0,
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.05),
+                    color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.05),
                     blurRadius: 10,
                     offset: const Offset(0, 4),
                   ),
@@ -435,8 +474,8 @@ class _LearningPageState extends State<LearningPage> {
                         child: Text(
                           'Gambar Belum Tersedia\n(${slide.imagePath})',
                           textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            color: Colors.grey,
+                          style: TextStyle(
+                            color: isDark ? Colors.white54 : Colors.grey,
                             fontWeight: FontWeight.w600,
                             fontSize: 13,
                           ),
@@ -516,10 +555,12 @@ class _LearningPageState extends State<LearningPage> {
 class DynamicSchemeWheelPainter extends CustomPainter {
   final String schemeTitle;
   final bool highlightOnly;
+  final bool isDark;
 
   DynamicSchemeWheelPainter({
     required this.schemeTitle,
     this.highlightOnly = false,
+    this.isDark = false,
   });
 
   @override
@@ -547,7 +588,6 @@ class DynamicSchemeWheelPainter extends CustomPainter {
       Color(0xFFE91E63),
     ];
 
-    // Gambar lingkaran dasar transparan
     for (int i = 0; i < 12; i++) {
       paint.color = standardColors[i].withValues(alpha: 0.22);
       final startAngle = (i * 30 - 15) * math.pi / 180;
@@ -561,7 +601,6 @@ class DynamicSchemeWheelPainter extends CustomPainter {
       );
     }
 
-    // Tentukan indeks warna aktif sesuai skema
     List<int> activeIndices = [];
     switch (schemeTitle) {
       case 'Analogous':
@@ -586,7 +625,6 @@ class DynamicSchemeWheelPainter extends CustomPainter {
         activeIndices = [0, 1, 2];
     }
 
-    // Sorot warna yang sesuai skema
     for (final idx in activeIndices) {
       paint.color = standardColors[idx];
       paint.strokeWidth = strokeWidth + 4;
@@ -601,10 +639,9 @@ class DynamicSchemeWheelPainter extends CustomPainter {
       );
     }
 
-    // Gambar garis penghubung antar titik warna
     if (activeIndices.length > 1) {
       final linePaint = Paint()
-        ..color = Colors.black54
+        ..color = isDark ? Colors.white60 : Colors.black54
         ..strokeWidth = 1.8
         ..style = PaintingStyle.stroke;
 
@@ -630,6 +667,7 @@ class DynamicSchemeWheelPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant DynamicSchemeWheelPainter oldDelegate) {
     return oldDelegate.schemeTitle != schemeTitle ||
-        oldDelegate.highlightOnly != highlightOnly;
+        oldDelegate.highlightOnly != highlightOnly ||
+        oldDelegate.isDark != isDark;
   }
 }

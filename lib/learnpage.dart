@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'learningpage.dart';
 import 'mappage.dart';
+import 'profilepage.dart';
 import 'progress_manager.dart';
+import 'theme_manager.dart';
 import 'wheelpage.dart';
+import 'chropabot_page.dart';
 
 class HarmonyItem {
   final String title;
@@ -74,7 +77,6 @@ class _LearnPageState extends State<LearnPage> {
   int? expandedIndex;
   int _availableKeys = 0;
 
-  // Catatan perolehan kunci maksimal 3 per skema (anti-farming)
   final Map<String, int> _schemeKeysMap = {
     'Analogous': 0,
     'Monochrome': 0,
@@ -104,142 +106,194 @@ class _LearnPageState extends State<LearnPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      extendBody: true,
-      bottomNavigationBar: const CustomBottomNavBar(activeTab: 2),
-      body: SafeArea(
-        bottom: false,
-        child: SingleChildScrollView(
-          padding:
-              const EdgeInsets.only(left: 20, right: 20, top: 12, bottom: 100),
-          child: Column(
-            children: [
-              // Header dengan Total Kunci Tersimpan & Profile
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(20),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.08),
-                          blurRadius: 10,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: const Row(
-                      children: [
-                        Icon(Icons.blur_on, size: 20, color: Colors.black87),
-                        SizedBox(width: 6),
-                        Text(
-                          'Chropamine',
-                          style: TextStyle(
-                              fontWeight: FontWeight.bold, fontSize: 13),
-                        ),
-                      ],
-                    ),
-                  ),
+    return ValueListenableBuilder<bool>(
+      valueListenable: ThemeManager.isDarkMode,
+      builder: (context, isDark, _) {
+        final bgColor = isDark ? ThemeManager.darkBg : Colors.white;
+        final pillBg = isDark ? ThemeManager.darkSurface : Colors.white;
+        final keyPillBg =
+            isDark ? ThemeManager.darkSurface : const Color(0xFFF1F2F4);
+        final textColor = isDark ? Colors.white : Colors.black87;
 
-                  // Key counter tracker & profile icon
+        return Scaffold(
+          extendBody: true,
+          backgroundColor: bgColor,
+          bottomNavigationBar: const CustomBottomNavBar(activeTab: 2),
+          body: SafeArea(
+            bottom: false,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.only(
+                  left: 20, right: 20, top: 12, bottom: 110),
+              child: Column(
+                children: [
                   Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF1F2F4),
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        child: Row(
-                          children: [
-                            const Icon(Icons.vpn_key_rounded,
-                                size: 16, color: Color(0xFFFFB300)),
-                            const SizedBox(width: 4),
-                            Text(
-                              '$totalKeys Keys',
-                              style: const TextStyle(
-                                  fontWeight: FontWeight.bold, fontSize: 12),
+                      // Kapsul Kiri -> Tombol Membuka Halaman Chropabot AI
+                      GestureDetector(
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const ChropabotPage(),
                             ),
-                          ],
+                          );
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 14, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: pillBg,
+                            borderRadius: BorderRadius.circular(20),
+                            border: isDark
+                                ? Border.all(color: ThemeManager.darkCardBorder)
+                                : null,
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black
+                                    .withValues(alpha: isDark ? 0.25 : 0.08),
+                                blurRadius: 10,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
+                          ),
+                          child: Row(
+                            children: [
+                              Image.asset(
+                                'assets/logo.png',
+                                width: 20,
+                                height: 20,
+                                fit: BoxFit.contain,
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                'Chropabot',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 13,
+                                  color: textColor,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      Container(
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.08),
-                              blurRadius: 8,
-                              offset: const Offset(0, 4),
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 6),
+                            decoration: BoxDecoration(
+                              color: keyPillBg,
+                              borderRadius: BorderRadius.circular(16),
+                              border: isDark
+                                  ? Border.all(
+                                      color: ThemeManager.darkCardBorder)
+                                  : null,
                             ),
-                          ],
-                        ),
-                        padding: const EdgeInsets.all(4),
-                        child: const Icon(Icons.person,
-                            size: 22, color: Colors.black87),
+                            child: Row(
+                              children: [
+                                const Icon(Icons.vpn_key_rounded,
+                                    size: 16, color: Color(0xFFFFB300)),
+                                const SizedBox(width: 4),
+                                Text(
+                                  '$totalKeys Keys',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 12,
+                                    color: textColor,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          GestureDetector(
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) =>
+                                      const ProfilePage(fromTab: 2),
+                                ),
+                              );
+                            },
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: pillBg,
+                                shape: BoxShape.circle,
+                                border: isDark
+                                    ? Border.all(
+                                        color: ThemeManager.darkCardBorder)
+                                    : null,
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(
+                                        alpha: isDark ? 0.25 : 0.08),
+                                    blurRadius: 8,
+                                    offset: const Offset(0, 4),
+                                  ),
+                                ],
+                              ),
+                              padding: const EdgeInsets.all(6),
+                              child: Icon(Icons.person,
+                                  size: 22, color: textColor),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
+                  const SizedBox(height: 86),
+                  ListView.separated(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: harmonyList.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 12),
+                    itemBuilder: (context, index) {
+                      final item = harmonyList[index];
+                      final isExpanded = expandedIndex == index;
+
+                      return HarmonyCard(
+                        item: item,
+                        isExpanded: isExpanded,
+                        earnedKeys: _schemeKeysMap[item.title] ?? 0,
+                        onTap: () {
+                          setState(() {
+                            expandedIndex = isExpanded ? null : index;
+                          });
+                        },
+                        onLearnTap: () async {
+                          final currentKeys = _schemeKeysMap[item.title] ?? 0;
+                          final resultKeys = await Navigator.push<int>(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => LearningPage(
+                                item: item,
+                                alreadyEarnedKeys: currentKeys,
+                              ),
+                            ),
+                          );
+
+                          if (resultKeys != null) {
+                            await ProgressManager.updateSchemeKeys(
+                                item.title, resultKeys);
+                            await _loadKeysData();
+                          }
+                        },
+                      );
+                    },
+                  ),
                 ],
               ),
-              const SizedBox(height: 86),
-
-              // List Harmoni Cards
-              ListView.separated(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: harmonyList.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 12),
-                itemBuilder: (context, index) {
-                  final item = harmonyList[index];
-                  final isExpanded = expandedIndex == index;
-
-                  return HarmonyCard(
-                    item: item,
-                    isExpanded: isExpanded,
-                    earnedKeys: _schemeKeysMap[item.title] ?? 0,
-                    onTap: () {
-                      setState(() {
-                        expandedIndex = isExpanded ? null : index;
-                      });
-                    },
-                    onLearnTap: () async {
-                      final currentKeys = _schemeKeysMap[item.title] ?? 0;
-                      final resultKeys = await Navigator.push<int>(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => LearningPage(
-                            item: item,
-                            alreadyEarnedKeys: currentKeys,
-                          ),
-                        ),
-                      );
-
-                      if (resultKeys != null) {
-                        await ProgressManager.updateSchemeKeys(
-                            item.title, resultKeys);
-                        await _loadKeysData();
-                      }
-                    },
-                  );
-                },
-              ),
-            ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
 
-// Widget Card Harmoni
 class HarmonyCard extends StatelessWidget {
   final HarmonyItem item;
   final bool isExpanded;
@@ -365,7 +419,6 @@ class HarmonyCard extends StatelessWidget {
   }
 }
 
-// Background Arc Painter untuk kartu
 class CardArcPainter extends CustomPainter {
   final Color color;
   CardArcPainter({required this.color});
@@ -385,10 +438,9 @@ class CardArcPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-// Floating Pill Bottom Navigation Bar yang sudah terhubung antar-page
-// Floating Pill Bottom Navigation Bar dengan Animasi Gulir & Transisi Halus
+// Floating Pill Bottom Navigation Bar dengan Curved Notch (Otomatis Invert di Dark Mode)
 class CustomBottomNavBar extends StatefulWidget {
-  final int activeTab; // 0: Map/Game, 1: Wheel, 2: Learn/Book
+  final int activeTab;
 
   const CustomBottomNavBar({super.key, this.activeTab = 2});
 
@@ -405,23 +457,14 @@ class _CustomBottomNavBarState extends State<CustomBottomNavBar> {
     _selectedTab = widget.activeTab;
   }
 
-  Alignment _getAlignment(int index) {
-    if (index == 0) return Alignment.centerLeft;
-    if (index == 1) return Alignment.center;
-    return Alignment.centerRight;
-  }
-
   Future<void> _onTabTap(int targetTab) async {
     if (_selectedTab == targetTab) return;
 
-    final int previousTab = _selectedTab;
-    // Jalankan animasi lingkaran putih meluncur lebih dulu
     setState(() {
       _selectedTab = targetTab;
     });
 
-    // Tunggu animasi gulir pill selesai sebentar agar terasa interaktif
-    await Future.delayed(const Duration(milliseconds: 220));
+    await Future.delayed(const Duration(milliseconds: 240));
     if (!mounted) return;
 
     Widget targetPage;
@@ -433,122 +476,249 @@ class _CustomBottomNavBarState extends State<CustomBottomNavBar> {
       targetPage = const LearnPage();
     }
 
-    // Arah slide halaman mengikuti arah tab (kanan ke kiri / kiri ke kanan)
-    final bool slideFromRight = targetTab > previousTab;
-
     Navigator.pushReplacement(
       context,
       PageRouteBuilder(
         pageBuilder: (_, __, ___) => targetPage,
-        transitionDuration: const Duration(milliseconds: 260),
-        transitionsBuilder: (_, animation, __, child) {
-          final beginOffset =
-              slideFromRight ? const Offset(0.12, 0.0) : const Offset(-0.12, 0.0);
-          final tween = Tween(begin: beginOffset, end: Offset.zero)
-              .chain(CurveTween(curve: Curves.easeOutCubic));
-          return FadeTransition(
-            opacity: animation,
-            child: SlideTransition(
-              position: animation.drive(tween),
-              child: child,
-            ),
-          );
-        },
+        transitionDuration: Duration.zero,
+        reverseTransitionDuration: Duration.zero,
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.only(left: 20, right: 20, bottom: 16),
-        child: Container(
-          height: 60,
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          decoration: BoxDecoration(
-            color: const Color(0xFF1C1C1E),
-            borderRadius: BorderRadius.circular(36),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.25),
-                blurRadius: 14,
-                offset: const Offset(0, 6),
-              ),
-            ],
-          ),
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              // Indikator lingkaran putih yang bergulir mulus antar tab
-              AnimatedAlign(
+    return ValueListenableBuilder<bool>(
+      valueListenable: ThemeManager.isDarkMode,
+      builder: (context, isDark, _) {
+        final bool useLightNav = isDark && widget.activeTab != 0;
+        final Color navBgColor =
+            useLightNav ? Colors.white : const Color(0xFF1C1C1E);
+        final Color activeIconColor =
+            useLightNav ? const Color(0xFF1C1C1E) : Colors.white;
+        final Color inactiveIconColor =
+            useLightNav ? Colors.black54 : Colors.white70;
+
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.only(left: 20, right: 20, bottom: 16),
+            child: SizedBox(
+              height: 76,
+              child: TweenAnimationBuilder<double>(
+                tween: Tween<double>(end: _selectedTab.toDouble()),
                 duration: const Duration(milliseconds: 240),
-                curve: Curves.easeOutBack,
-                alignment: _getAlignment(_selectedTab),
-                child: Container(
-                  width: 44,
-                  height: 44,
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
-                    shape: BoxShape.circle,
-                  ),
-                ),
+                curve: Curves.easeOutCubic,
+                builder: (context, animatedIndex, child) {
+                  return LayoutBuilder(
+                    builder: (context, constraints) {
+                      final double width = constraints.maxWidth;
+                      const double barHeight = 58.0;
+                      const double topOffset = 18.0;
+                      const double circleRadius = 24.0;
+                      const double notchRadius = 31.0;
+
+                      final double leftCenter = width * 0.18;
+                      final double midCenter = width * 0.50;
+                      final double rightCenter = width * 0.82;
+
+                      double currentCenterX;
+                      if (animatedIndex <= 1.0) {
+                        currentCenterX = leftCenter +
+                            (midCenter - leftCenter) * animatedIndex;
+                      } else {
+                        currentCenterX = midCenter +
+                            (rightCenter - midCenter) * (animatedIndex - 1.0);
+                      }
+
+                      return Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          Positioned(
+                            top: topOffset,
+                            left: 0,
+                            right: 0,
+                            height: barHeight,
+                            child: CustomPaint(
+                              painter: _NotchedNavPainter(
+                                notchCenterX: currentCenterX,
+                                notchRadius: notchRadius,
+                                navColor: navBgColor,
+                              ),
+                            ),
+                          ),
+                          Positioned(
+                            top: 2,
+                            left: currentCenterX - circleRadius,
+                            child: Container(
+                              width: circleRadius * 2,
+                              height: circleRadius * 2,
+                              decoration: BoxDecoration(
+                                color: navBgColor,
+                                shape: BoxShape.circle,
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.22),
+                                    blurRadius: 8,
+                                    offset: const Offset(0, 3),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          _buildTabItem(
+                            index: 0,
+                            centerX: leftCenter,
+                            animatedIndex: animatedIndex,
+                            activeIcon: Icons.sports_esports_rounded,
+                            inactiveIcon: Icons.sports_esports_outlined,
+                            activeColor: activeIconColor,
+                            inactiveColor: inactiveIconColor,
+                          ),
+                          _buildTabItem(
+                            index: 1,
+                            centerX: midCenter,
+                            animatedIndex: animatedIndex,
+                            activeIcon: Icons.donut_small_rounded,
+                            inactiveIcon: Icons.donut_large_rounded,
+                            activeColor: activeIconColor,
+                            inactiveColor: inactiveIconColor,
+                          ),
+                          _buildTabItem(
+                            index: 2,
+                            centerX: rightCenter,
+                            animatedIndex: animatedIndex,
+                            activeIcon: Icons.menu_book_rounded,
+                            inactiveIcon: Icons.menu_book_outlined,
+                            activeColor: activeIconColor,
+                            inactiveColor: inactiveIconColor,
+                          ),
+                        ],
+                      );
+                    },
+                  );
+                },
               ),
-
-              // 3 Ikon Navigasi
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  // Tab 0: Game / Map
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => _onTabTap(0),
-                    child: SizedBox(
-                      width: 44,
-                      height: 44,
-                      child: Icon(
-                        Icons.videogame_asset_outlined,
-                        color: _selectedTab == 0 ? Colors.black : Colors.white70,
-                        size: 24,
-                      ),
-                    ),
-                  ),
-
-                  // Tab 1: Color Wheel
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => _onTabTap(1),
-                    child: SizedBox(
-                      width: 44,
-                      height: 44,
-                      child: Icon(
-                        Icons.donut_large_rounded,
-                        color: _selectedTab == 1 ? Colors.black : Colors.white70,
-                        size: 22,
-                      ),
-                    ),
-                  ),
-
-                  // Tab 2: Learning List
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => _onTabTap(2),
-                    child: SizedBox(
-                      width: 44,
-                      height: 44,
-                      child: Icon(
-                        Icons.menu_book_rounded,
-                        color: _selectedTab == 2 ? Colors.black : Colors.white70,
-                        size: 20,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
+            ),
           ),
+        );
+      },
+    );
+  }
+
+  Widget _buildTabItem({
+    required int index,
+    required double centerX,
+    required double animatedIndex,
+    required IconData activeIcon,
+    required IconData inactiveIcon,
+    required Color activeColor,
+    required Color inactiveColor,
+  }) {
+    final double activeProgress =
+        (1.0 - (animatedIndex - index).abs()).clamp(0.0, 1.0);
+    final bool isSelected = activeProgress > 0.5;
+    final double iconTop = 35.0 - (21.0 * activeProgress);
+
+    return Positioned(
+      top: 0,
+      left: centerX - 32,
+      width: 64,
+      height: 76,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => _onTabTap(index),
+        child: Stack(
+          alignment: Alignment.topCenter,
+          children: [
+            Positioned(
+              top: iconTop,
+              child: Icon(
+                isSelected ? activeIcon : inactiveIcon,
+                color: isSelected ? activeColor : inactiveColor,
+                size: isSelected ? 24 : 22,
+              ),
+            ),
+          ],
         ),
       ),
     );
+  }
+}
+
+class _NotchedNavPainter extends CustomPainter {
+  final double notchCenterX;
+  final double notchRadius;
+  final Color navColor;
+
+  _NotchedNavPainter({
+    required this.notchCenterX,
+    required this.notchRadius,
+    required this.navColor,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final double h = size.height;
+    final double w = size.width;
+    final double cornerR = h / 2;
+
+    const double shoulder = 12.0;
+    final double startX =
+        (notchCenterX - notchRadius - shoulder).clamp(cornerR, w - cornerR);
+    final double endX =
+        (notchCenterX + notchRadius + shoulder).clamp(cornerR, w - cornerR);
+
+    final Path path = Path()
+      ..moveTo(cornerR, 0)
+      ..lineTo(startX, 0)
+      ..cubicTo(
+        notchCenterX - notchRadius - 2,
+        0,
+        notchCenterX - notchRadius,
+        4,
+        notchCenterX - notchRadius,
+        10,
+      )
+      ..arcToPoint(
+        Offset(notchCenterX + notchRadius, 10),
+        radius: Radius.circular(notchRadius),
+        clockwise: false,
+      )
+      ..cubicTo(
+        notchCenterX + notchRadius,
+        4,
+        notchCenterX + notchRadius + 2,
+        0,
+        endX,
+        0,
+      )
+      ..lineTo(w - cornerR, 0)
+      ..arcToPoint(
+        Offset(w - cornerR, h),
+        radius: Radius.circular(cornerR),
+        clockwise: true,
+      )
+      ..lineTo(cornerR, h)
+      ..arcToPoint(
+        Offset(cornerR, 0),
+        radius: Radius.circular(cornerR),
+        clockwise: true,
+      )
+      ..close();
+
+    canvas.drawShadow(path, Colors.black.withValues(alpha: 0.35), 10, true);
+
+    final Paint paint = Paint()
+      ..color = navColor
+      ..style = PaintingStyle.fill;
+
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _NotchedNavPainter oldDelegate) {
+    return oldDelegate.notchCenterX != notchCenterX ||
+        oldDelegate.notchRadius != notchRadius ||
+        oldDelegate.navColor != navColor;
   }
 }
