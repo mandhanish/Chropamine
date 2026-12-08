@@ -95,6 +95,7 @@ class _WheelPageState extends State<WheelPage> {
   double _rotationAngle = 0.0;
   double _startDragAngle = 0.0;
   double _currentRotationBase = 0.0;
+  bool _isDraggingWheel = false;
 
   // Indeks warna yang dipilih user sebagai warna utama (70%) pada contoh desain
   int _selectedPrimaryIndex = 1;
@@ -199,13 +200,15 @@ class _WheelPageState extends State<WheelPage> {
     return ValueListenableBuilder<bool>(
       valueListenable: ThemeManager.isDarkMode,
       builder: (context, isDark, _) {
-        final bgColor = isDark ? ThemeManager.darkBg : Colors.white;
+        final bgColor =
+            isDark ? ThemeManager.darkBg : const Color(0xFFFFF6F6);
         final invertedPillBg = isDark ? Colors.white : const Color(0xFF1C1C1E);
         final invertedPillFg = isDark ? const Color(0xFF1C1C1E) : Colors.white;
         final disabledArrowBg = isDark ? Colors.white24 : Colors.black26;
 
-        final surfaceCardBg =
-            isDark ? ThemeManager.darkSurface : const Color(0xFFF8F9FA);
+        final surfaceCardBg = isDark
+            ? ThemeManager.darkSurface
+            : Colors.white.withValues(alpha: 0.90);
         final surfaceBorder =
             isDark ? ThemeManager.darkCardBorder : const Color(0xFFE9ECEF);
         final primaryText = isDark ? Colors.white : const Color(0xFF1C1C1E);
@@ -215,468 +218,515 @@ class _WheelPageState extends State<WheelPage> {
           extendBody: true,
           backgroundColor: bgColor,
           bottomNavigationBar: const CustomBottomNavBar(activeTab: 1),
-          body: SafeArea(
-            bottom: false,
-            child: SingleChildScrollView(
-              physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.only(
-                  left: 20, right: 20, top: 12, bottom: 115),
-              child: Column(
-                children: [
-                  // Header Top Bar: Kapsul Kiri Chropabot + Tombol Kanan Profile
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      GestureDetector(
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => const ChropabotPage(),
+          body: Container(
+            width: double.infinity,
+            height: double.infinity,
+            decoration: isDark
+                ? BoxDecoration(
+                    color: ThemeManager.darkBg,
+                  )
+                : const BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        Color(0xFFFFF6F6), // Merah pastel sangat lembut
+                        Color(0xFFFFFCF0), // Kuning pastel hangat
+                        Color(0xFFF0FDF6), // Hijau mint sangat tipis
+                        Color(0xFFF2F7FF), // Biru langit sangat tipis
+                      ],
+                    ),
+                  ),
+            child: SafeArea(
+              bottom: false,
+              child: SingleChildScrollView(
+                physics: _isDraggingWheel
+                    ? const NeverScrollableScrollPhysics()
+                    : const BouncingScrollPhysics(),
+                padding: const EdgeInsets.only(
+                    left: 20, right: 20, top: 12, bottom: 115),
+                child: Column(
+                  children: [
+                    // Header Top Bar: Kapsul Kiri Chropabot + Tombol Kanan Profile
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        GestureDetector(
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const ChropabotPage(),
+                              ),
+                            );
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 14, vertical: 8),
+                            decoration: BoxDecoration(
+                              color: isDark
+                                  ? ThemeManager.darkSurface
+                                  : Colors.white,
+                              borderRadius: BorderRadius.circular(20),
+                              border: isDark
+                                  ? Border.all(
+                                      color: ThemeManager.darkCardBorder)
+                                  : null,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black
+                                      .withValues(alpha: isDark ? 0.25 : 0.08),
+                                  blurRadius: 10,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ],
                             ),
-                          );
-                        },
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 14, vertical: 8),
-                          decoration: BoxDecoration(
-                            color: isDark
-                                ? ThemeManager.darkSurface
-                                : Colors.white,
-                            borderRadius: BorderRadius.circular(20),
-                            border: isDark
-                                ? Border.all(color: ThemeManager.darkCardBorder)
-                                : null,
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black
-                                    .withValues(alpha: isDark ? 0.25 : 0.08),
-                                blurRadius: 10,
-                                offset: const Offset(0, 4),
-                              ),
-                            ],
+                            child: Row(
+                              children: [
+                                Image.asset(
+                                  'assets/logo.png',
+                                  width: 20,
+                                  height: 20,
+                                  fit: BoxFit.contain,
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  'Chropabot',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 13,
+                                    color: primaryText,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                          child: Row(
-                            children: [
-                              Image.asset(
-                                'assets/logo.png',
-                                width: 20,
-                                height: 20,
-                                fit: BoxFit.contain,
+                        ),
+                        GestureDetector(
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const ProfilePage(fromTab: 1),
                               ),
-                              const SizedBox(width: 6),
+                            );
+                          },
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: isDark
+                                  ? ThemeManager.darkSurface
+                                  : Colors.white,
+                              shape: BoxShape.circle,
+                              border: isDark
+                                  ? Border.all(
+                                      color: ThemeManager.darkCardBorder)
+                                  : null,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black
+                                      .withValues(alpha: isDark ? 0.25 : 0.08),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ],
+                            ),
+                            padding: const EdgeInsets.all(6),
+                            child: Icon(Icons.person,
+                                size: 22, color: primaryText),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 36),
+
+                    // Navigasi Skema Warna
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        GestureDetector(
+                          onTap: _prevScheme,
+                          child: Container(
+                            padding: const EdgeInsets.all(6),
+                            decoration: BoxDecoration(
+                              color: _currentSchemeIndex > 0
+                                  ? invertedPillBg
+                                  : disabledArrowBg,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(Icons.arrow_back,
+                                size: 16,
+                                color: _currentSchemeIndex > 0
+                                    ? invertedPillFg
+                                    : Colors.white60),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Container(
+                          width: 170,
+                          height: 38,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: invertedPillBg,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text(
+                            currentScheme.title,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: invertedPillFg,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13.5,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        GestureDetector(
+                          onTap: _nextScheme,
+                          child: Container(
+                            padding: const EdgeInsets.all(6),
+                            decoration: BoxDecoration(
+                              color:
+                                  _currentSchemeIndex < schemeList.length - 1
+                                      ? invertedPillBg
+                                      : disabledArrowBg,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(Icons.arrow_forward,
+                                size: 16,
+                                color: _currentSchemeIndex <
+                                        schemeList.length - 1
+                                    ? invertedPillFg
+                                    : Colors.white60),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+
+                    // Indicator Dots Skema
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: List.generate(schemeList.length, (index) {
+                        return Container(
+                          width: index == _currentSchemeIndex ? 12 : 5,
+                          height: 5,
+                          margin: const EdgeInsets.symmetric(horizontal: 2),
+                          decoration: BoxDecoration(
+                            color: index == _currentSchemeIndex
+                                ? invertedPillBg
+                                : (isDark
+                                    ? Colors.white24
+                                    : const Color(0xFFD1D5DB)),
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                        );
+                      }),
+                    ),
+                    const SizedBox(height: 22),
+
+                    // Color Wheel
+                    Center(
+                      child: SizedBox(
+                        width: 265,
+                        height: 265,
+                        child: Listener(
+                          onPointerDown: (_) {
+                            if (!_isDraggingWheel) {
+                              setState(() => _isDraggingWheel = true);
+                            }
+                          },
+                          onPointerUp: (_) {
+                            if (_isDraggingWheel) {
+                              setState(() => _isDraggingWheel = false);
+                            }
+                          },
+                          onPointerCancel: (_) {
+                            if (_isDraggingWheel) {
+                              setState(() => _isDraggingWheel = false);
+                            }
+                          },
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onPanStart: (details) {
+                              const center = Offset(132.5, 132.5);
+                              final touch = details.localPosition;
+                              _startDragAngle = math.atan2(
+                                  touch.dy - center.dy, touch.dx - center.dx);
+                              _currentRotationBase = _rotationAngle;
+                            },
+                            onPanUpdate: (details) {
+                              const center = Offset(132.5, 132.5);
+                              final touch = details.localPosition;
+                              final currentAngle = math.atan2(
+                                  touch.dy - center.dy, touch.dx - center.dx);
+                              setState(() {
+                                _rotationAngle = _currentRotationBase +
+                                    (currentAngle - _startDragAngle);
+                              });
+                            },
+                            child: Stack(
+                              alignment: Alignment.center,
+                              children: [
+                                Transform.rotate(
+                                  angle: _rotationAngle,
+                                  child: CustomPaint(
+                                    size: const Size(265, 265),
+                                    painter: FullWheelPainter(
+                                      isMonochrome:
+                                          currentScheme.geometryType == 'mono',
+                                    ),
+                                  ),
+                                ),
+                                CustomPaint(
+                                  size: const Size(265, 265),
+                                  painter: StaticIndicatorPainter(
+                                    scheme: currentScheme,
+                                    isDark: isDark,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      'Putar roda warna • Ketuk warna untuk terapkan ke desain',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: isDark ? Colors.white60 : Colors.black45,
+                        fontStyle: FontStyle.italic,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Kartu Palette Colors + Simulasi Desain 70-20-10
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: surfaceCardBg,
+                        borderRadius: BorderRadius.circular(24),
+                        border: Border.all(color: surfaceBorder),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black
+                                .withValues(alpha: isDark ? 0.25 : 0.05),
+                            blurRadius: 12,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
                               Text(
-                                'Chropabot',
+                                'Palette Colors',
                                 style: TextStyle(
-                                  fontWeight: FontWeight.bold,
                                   fontSize: 13,
+                                  fontWeight: FontWeight.bold,
                                   color: primaryText,
                                 ),
                               ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      GestureDetector(
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => const ProfilePage(fromTab: 1),
-                            ),
-                          );
-                        },
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: isDark
-                                ? ThemeManager.darkSurface
-                                : Colors.white,
-                            shape: BoxShape.circle,
-                            border: isDark
-                                ? Border.all(color: ThemeManager.darkCardBorder)
-                                : null,
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black
-                                    .withValues(alpha: isDark ? 0.25 : 0.08),
-                                blurRadius: 8,
-                                offset: const Offset(0, 4),
-                              ),
-                            ],
-                          ),
-                          padding: const EdgeInsets.all(6),
-                          child:
-                              Icon(Icons.person, size: 22, color: primaryText),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 36),
-
-                  // Navigasi Skema Warna
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      GestureDetector(
-                        onTap: _prevScheme,
-                        child: Container(
-                          padding: const EdgeInsets.all(6),
-                          decoration: BoxDecoration(
-                            color: _currentSchemeIndex > 0
-                                ? invertedPillBg
-                                : disabledArrowBg,
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(Icons.arrow_back,
-                              size: 16,
-                              color: _currentSchemeIndex > 0
-                                  ? invertedPillFg
-                                  : Colors.white60),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Container(
-                        width: 170,
-                        height: 38,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: invertedPillBg,
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Text(
-                          currentScheme.title,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: invertedPillFg,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 13.5,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      GestureDetector(
-                        onTap: _nextScheme,
-                        child: Container(
-                          padding: const EdgeInsets.all(6),
-                          decoration: BoxDecoration(
-                            color: _currentSchemeIndex < schemeList.length - 1
-                                ? invertedPillBg
-                                : disabledArrowBg,
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(Icons.arrow_forward,
-                              size: 16,
-                              color: _currentSchemeIndex < schemeList.length - 1
-                                  ? invertedPillFg
-                                  : Colors.white60),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-
-                  // Indicator Dots Skema
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: List.generate(schemeList.length, (index) {
-                      return Container(
-                        width: index == _currentSchemeIndex ? 12 : 5,
-                        height: 5,
-                        margin: const EdgeInsets.symmetric(horizontal: 2),
-                        decoration: BoxDecoration(
-                          color: index == _currentSchemeIndex
-                              ? invertedPillBg
-                              : (isDark
-                                  ? Colors.white24
-                                  : const Color(0xFFD1D5DB)),
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                      );
-                    }),
-                  ),
-                  const SizedBox(height: 22),
-
-                  // Color Wheel
-                  Center(
-                    child: SizedBox(
-                      width: 265,
-                      height: 265,
-                      child: GestureDetector(
-                        onPanStart: (details) {
-                          const center = Offset(132.5, 132.5);
-                          final touch = details.localPosition;
-                          _startDragAngle = math.atan2(
-                              touch.dy - center.dy, touch.dx - center.dx);
-                          _currentRotationBase = _rotationAngle;
-                        },
-                        onPanUpdate: (details) {
-                          const center = Offset(132.5, 132.5);
-                          final touch = details.localPosition;
-                          final currentAngle = math.atan2(
-                              touch.dy - center.dy, touch.dx - center.dx);
-                          setState(() {
-                            _rotationAngle = _currentRotationBase +
-                                (currentAngle - _startDragAngle);
-                          });
-                        },
-                        child: Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            Transform.rotate(
-                              angle: _rotationAngle,
-                              child: CustomPaint(
-                                size: const Size(265, 265),
-                                painter: FullWheelPainter(
-                                  isMonochrome:
-                                      currentScheme.geometryType == 'mono',
+                              Text(
+                                'Tap warna utama (70%)',
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: secondaryText,
                                 ),
                               ),
-                            ),
-                            CustomPaint(
-                              size: const Size(265, 265),
-                              painter: StaticIndicatorPainter(
-                                scheme: currentScheme,
-                                isDark: isDark,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    'Putar roda warna • Ketuk warna untuk terapkan ke desain',
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: isDark ? Colors.white60 : Colors.black45,
-                      fontStyle: FontStyle.italic,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
 
-                  // Kartu Palette Colors + Simulasi Desain 70-20-10
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: surfaceCardBg,
-                      borderRadius: BorderRadius.circular(24),
-                      border: Border.all(color: surfaceBorder),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black
-                              .withValues(alpha: isDark ? 0.25 : 0.05),
-                          blurRadius: 12,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              'Palette Colors',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.bold,
-                                color: primaryText,
-                              ),
-                            ),
-                            Text(
-                              'Tap warna utama (70%)',
-                              style: TextStyle(
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w600,
-                                color: secondaryText,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
+                          // Lingkaran Pilihan Warna (Klik untuk jadikan Warna Utama 70%)
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceAround,
+                            children:
+                                List.generate(activeColors.length, (idx) {
+                              final color = activeColors[idx];
+                              final hex = colorToHex(color);
+                              final bool isSelected = idx == safeSelectedIdx;
 
-                        // Lingkaran Pilihan Warna (Klik untuk jadikan Warna Utama 70%)
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceAround,
-                          children: List.generate(activeColors.length, (idx) {
-                            final color = activeColors[idx];
-                            final hex = colorToHex(color);
-                            final bool isSelected = idx == safeSelectedIdx;
+                              return GestureDetector(
+                                onTap: () {
+                                  setState(() {
+                                    _selectedPrimaryIndex = idx;
+                                  });
+                                },
+                                child: Column(
+                                  children: [
+                                    AnimatedContainer(
+                                      duration:
+                                          const Duration(milliseconds: 200),
+                                      padding: const EdgeInsets.all(3),
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
+                                          color: isSelected
+                                              ? primaryText
+                                              : Colors.transparent,
+                                          width: 2.2,
+                                        ),
+                                      ),
+                                      child: Container(
+                                        width: 44,
+                                        height: 44,
+                                        decoration: BoxDecoration(
+                                          color: color,
+                                          shape: BoxShape.circle,
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color:
+                                                  color.withValues(alpha: 0.35),
+                                              blurRadius: 8,
+                                              offset: const Offset(0, 3),
+                                            ),
+                                          ],
+                                        ),
+                                        child: isSelected
+                                            ? Icon(
+                                                Icons.check_rounded,
+                                                size: 20,
+                                                color:
+                                                    color.computeLuminance() >
+                                                            0.55
+                                                        ? Colors.black87
+                                                        : Colors.white,
+                                              )
+                                            : null,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 5),
+                                    Text(
+                                      hex,
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: isSelected
+                                            ? FontWeight.w800
+                                            : FontWeight.w600,
+                                        color: primaryText,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            }),
+                          ),
+                          const SizedBox(height: 14),
+                          Divider(height: 1, color: surfaceBorder),
+                          const SizedBox(height: 10),
+                          Text(
+                            currentScheme.quickTip,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              height: 1.4,
+                              color: secondaryText,
+                            ),
+                          ),
+                          const SizedBox(height: 16),
 
-                            return GestureDetector(
-                              onTap: () {
+                          // --- PREVIEW CONTOH DESAIN (3 SLIDE SWIPEABLE) ---
+                          SizedBox(
+                            height: 295,
+                            child: PageView(
+                              controller: _designPageController,
+                              onPageChanged: (page) {
                                 setState(() {
-                                  _selectedPrimaryIndex = idx;
+                                  _currentDesignSlide = page;
                                 });
                               },
-                              child: Column(
-                                children: [
-                                  AnimatedContainer(
-                                    duration: const Duration(milliseconds: 200),
-                                    padding: const EdgeInsets.all(3),
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      border: Border.all(
-                                        color: isSelected
-                                            ? primaryText
-                                            : Colors.transparent,
-                                        width: 2.2,
-                                      ),
-                                    ),
-                                    child: Container(
-                                      width: 44,
-                                      height: 44,
-                                      decoration: BoxDecoration(
-                                        color: color,
-                                        shape: BoxShape.circle,
-                                        boxShadow: [
-                                          BoxShadow(
-                                            color:
-                                                color.withValues(alpha: 0.35),
-                                            blurRadius: 8,
-                                            offset: const Offset(0, 3),
-                                          ),
-                                        ],
-                                      ),
-                                      child: isSelected
-                                          ? Icon(
-                                              Icons.check_rounded,
-                                              size: 20,
-                                              color: color.computeLuminance() >
-                                                      0.55
-                                                  ? Colors.black87
-                                                  : Colors.white,
-                                            )
-                                          : null,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 5),
-                                  Text(
-                                    hex,
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: isSelected
-                                          ? FontWeight.w800
-                                          : FontWeight.w600,
-                                      color: primaryText,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            );
-                          }),
-                        ),
-                        const SizedBox(height: 14),
-                        Divider(height: 1, color: surfaceBorder),
-                        const SizedBox(height: 10),
-                        Text(
-                          currentScheme.quickTip,
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            height: 1.4,
-                            color: secondaryText,
+                              children: [
+                                _buildDesignPosterSlide(
+                                  dominant70: dominant70,
+                                  secondary20: secondary20,
+                                  accent10: accent10,
+                                  slideIndex: 0,
+                                ),
+                                _buildDesignMobileUiSlide(
+                                  dominant70: dominant70,
+                                  secondary20: secondary20,
+                                  accent10: accent10,
+                                  slideIndex: 1,
+                                ),
+                                _buildDesignGeometricSlide(
+                                  dominant70: dominant70,
+                                  secondary20: secondary20,
+                                  accent10: accent10,
+                                  slideIndex: 2,
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 16),
+                          const SizedBox(height: 12),
 
-                        // --- PREVIEW CONTOH DESAIN (3 SLIDE SWIPEABLE) ---
-                        SizedBox(
-                          height: 295,
-                          child: PageView(
-                            controller: _designPageController,
-                            onPageChanged: (page) {
-                              setState(() {
-                                _currentDesignSlide = page;
-                              });
-                            },
+                          // --- BAR PROPORSI 70% - 20% - 10% ---
+                          Row(
                             children: [
-                              _buildDesignPosterSlide(
-                                dominant70: dominant70,
-                                secondary20: secondary20,
-                                accent10: accent10,
-                                slideIndex: 0,
+                              Expanded(
+                                flex: 7,
+                                child: _buildRatioPill(
+                                  color: dominant70,
+                                  label: '70%',
+                                ),
                               ),
-                              _buildDesignMobileUiSlide(
-                                dominant70: dominant70,
-                                secondary20: secondary20,
-                                accent10: accent10,
-                                slideIndex: 1,
+                              const SizedBox(width: 6),
+                              Expanded(
+                                flex: 2,
+                                child: _buildRatioPill(
+                                  color: secondary20,
+                                  label: '20%',
+                                ),
                               ),
-                              _buildDesignGeometricSlide(
-                                dominant70: dominant70,
-                                secondary20: secondary20,
-                                accent10: accent10,
-                                slideIndex: 2,
+                              const SizedBox(width: 6),
+                              Expanded(
+                                flex: 1,
+                                child: _buildRatioPill(
+                                  color: accent10,
+                                  label: '10%',
+                                  compact: true,
+                                ),
                               ),
                             ],
                           ),
-                        ),
-                        const SizedBox(height: 12),
+                          const SizedBox(height: 12),
 
-                        // --- BAR PROPORSI 70% - 20% - 10% ---
-                        Row(
-                          children: [
-                            Expanded(
-                              flex: 7,
-                              child: _buildRatioPill(
-                                color: dominant70,
-                                label: '70%',
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            Expanded(
-                              flex: 2,
-                              child: _buildRatioPill(
-                                color: secondary20,
-                                label: '20%',
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            Expanded(
-                              flex: 1,
-                              child: _buildRatioPill(
-                                color: accent10,
-                                label: '10%',
-                                compact: true,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-
-                        // --- TOMBOL TRY IT YOURSELF! (Ganti Giliran Warna Utama 70%) ---
-                        Center(
-                          child: SizedBox(
-                            width: 195,
-                            height: 36,
-                            child: ElevatedButton(
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF00B140),
-                                foregroundColor: Colors.white,
-                                elevation: 0,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(18),
+                          // --- TOMBOL TRY IT YOURSELF! (Ganti Giliran Warna Utama 70%) ---
+                          Center(
+                            child: SizedBox(
+                              width: 195,
+                              height: 36,
+                              child: ElevatedButton(
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: const Color(0xFF00B140),
+                                  foregroundColor: Colors.white,
+                                  elevation: 0,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(18),
+                                  ),
                                 ),
-                              ),
-                              onPressed: () =>
-                                  _cyclePrimaryColor(activeColors.length),
-                              child: const Text(
-                                'Try it Yourself!',
-                                style: TextStyle(
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.bold,
+                                onPressed: () =>
+                                    _cyclePrimaryColor(activeColors.length),
+                                child: const Text(
+                                  'Try it Yourself!',
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.bold,
+                                  ),
                                 ),
                               ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -809,15 +859,6 @@ class _WheelPageState extends State<WheelPage> {
                   const SizedBox(height: 7),
                   Container(
                     width: 115,
-                    height: 11,
-                    decoration: BoxDecoration(
-                      color: secondary20,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                  const SizedBox(height: 7),
-                  Container(
-                    width: 95,
                     height: 11,
                     decoration: BoxDecoration(
                       color: secondary20,

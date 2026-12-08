@@ -1,8 +1,12 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'about_us_page.dart';
 import 'learnpage.dart';
 import 'progress_manager.dart';
 import 'theme_manager.dart';
+import 'welcomepage.dart';
 
 class ProfilePage extends StatefulWidget {
   final int fromTab;
@@ -14,8 +18,8 @@ class ProfilePage extends StatefulWidget {
 }
 
 class _ProfilePageState extends State<ProfilePage> {
-  String _firstName = 'Naufal';
-  String _lastName = 'Dzaki';
+  String _firstName = 'Explorer';
+  String _lastName = '';
   String _gender = 'Male';
   String _age = '17';
   String _birthday = '23/07/06';
@@ -43,6 +47,7 @@ class _ProfilePageState extends State<ProfilePage> {
     final prefs = await SharedPreferences.getInstance();
     final mapData = await ProgressManager.getMapData();
     final schemeKeys = await ProgressManager.getSchemeKeys();
+    final user = FirebaseAuth.instance.currentUser;
 
     final unlockedRaw = mapData['unlocked'] as Map;
     int highestLevel = 1;
@@ -59,17 +64,64 @@ class _ProfilePageState extends State<ProfilePage> {
       });
     }
 
-    if (!mounted) return;
-    setState(() {
-      _firstName = prefs.getString('profile_first_name') ?? 'Naufal';
-      _lastName = prefs.getString('profile_last_name') ?? 'Dzaki';
-      _gender = prefs.getString('profile_gender') ?? 'Male';
-      _age = prefs.getString('profile_age') ?? '17';
-      _birthday = prefs.getString('profile_birthday') ?? '23/07/06';
-      _avatarIndex = prefs.getInt('profile_avatar_index') ?? 0;
-      _currentLevel = highestLevel;
-      _completedSchemes = schemeDone;
-    });
+    final defaultName = user?.displayName ?? 'Explorer';
+    String first = prefs.getString('profile_first_name') ?? defaultName;
+    String last = prefs.getString('profile_last_name') ?? '';
+    String gender = prefs.getString('profile_gender') ?? 'Male';
+    String age = prefs.getString('profile_age') ?? '17';
+    String birthday = prefs.getString('profile_birthday') ?? '23/07/06';
+    int avatar = prefs.getInt('profile_avatar_index') ?? 0;
+
+    if (mounted) {
+      setState(() {
+        _firstName = first;
+        _lastName = last;
+        _gender = gender;
+        _age = age;
+        _birthday = birthday;
+        _avatarIndex = avatar;
+        _currentLevel = highestLevel;
+        _completedSchemes = schemeDone;
+      });
+    }
+
+    if (user != null) {
+      try {
+        final doc = await FirebaseFirestore.instance
+            .collection('users')
+            .doc(user.uid)
+            .get();
+        if (doc.exists && doc.data() != null) {
+          final data = doc.data()!;
+          first = (data['firstName'] as String?) ??
+              (data['username'] as String?) ??
+              first;
+          last = (data['lastName'] as String?) ?? last;
+          gender = (data['gender'] as String?) ?? gender;
+          age = (data['age'] as String?) ?? age;
+          birthday = (data['birthday'] as String?) ?? birthday;
+          avatar = (data['avatarIndex'] as num?)?.toInt() ?? avatar;
+
+          await prefs.setString('profile_first_name', first);
+          await prefs.setString('profile_last_name', last);
+          await prefs.setString('profile_gender', gender);
+          await prefs.setString('profile_age', age);
+          await prefs.setString('profile_birthday', birthday);
+          await prefs.setInt('profile_avatar_index', avatar);
+
+          if (mounted) {
+            setState(() {
+              _firstName = first;
+              _lastName = last;
+              _gender = gender;
+              _age = age;
+              _birthday = birthday;
+              _avatarIndex = avatar;
+            });
+          }
+        }
+      } catch (_) {}
+    }
   }
 
   Future<void> _saveProfileData() async {
@@ -80,6 +132,20 @@ class _ProfilePageState extends State<ProfilePage> {
     await prefs.setString('profile_age', _age);
     await prefs.setString('profile_birthday', _birthday);
     await prefs.setInt('profile_avatar_index', _avatarIndex);
+
+    final user = FirebaseAuth.instance.currentUser;
+    if (user != null) {
+      await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
+        'firstName': _firstName,
+        'lastName': _lastName,
+        'name': '$_firstName $_lastName'.trim(),
+        'gender': _gender,
+        'age': _age,
+        'birthday': _birthday,
+        'avatarIndex': _avatarIndex,
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+    }
   }
 
   void _showEditProfileSheet(bool isDark) {
@@ -292,7 +358,7 @@ class _ProfilePageState extends State<ProfilePage> {
                         onPressed: () async {
                           setState(() {
                             _firstName = firstController.text.trim().isEmpty
-                                ? 'Naufal'
+                                ? 'Explorer'
                                 : firstController.text.trim();
                             _lastName = lastController.text.trim();
                             _gender = selectedGender;
@@ -343,9 +409,29 @@ class _ProfilePageState extends State<ProfilePage> {
               backgroundColor: const Color(0xFFFF3B30),
               foregroundColor: Colors.white,
             ),
-            onPressed: () {
+            onPressed: () async {
               Navigator.pop(dialogCtx);
-              Navigator.popUntil(context, (route) => route.isFirst);
+
+              // 1. Keluar dari Firebase Auth
+              await FirebaseAuth.instance.signOut();
+
+              // 2. Bersihkan cache progres & profil lokal di perangkat
+              await ProgressManager.clearLocalProgress();
+              final prefs = await SharedPreferences.getInstance();
+              await prefs.remove('profile_first_name');
+              await prefs.remove('profile_last_name');
+              await prefs.remove('profile_gender');
+              await prefs.remove('profile_age');
+              await prefs.remove('profile_birthday');
+              await prefs.remove('profile_avatar_index');
+
+              if (!mounted) return;
+              // 3. Arahkan ke halaman Login / Sign Up (WelcomePage)
+              Navigator.pushAndRemoveUntil(
+                context,
+                MaterialPageRoute(builder: (context) => const WelcomePage()),
+                (route) => false,
+              );
             },
             child: const Text('Log out'),
           ),
@@ -550,6 +636,20 @@ class _ProfilePageState extends State<ProfilePage> {
                               trailingText: isDark ? 'Dark' : 'Light',
                               onTap: () async {
                                 await ThemeManager.toggleTheme();
+                              },
+                            ),
+                            _buildMenuTile(
+                              icon: Icons.info_outline_rounded,
+                              title: 'About Us',
+                              textColor: textColor,
+                              onTap: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) =>
+                                        AboutUsPage(fromTab: widget.fromTab),
+                                  ),
+                                );
                               },
                             ),
                             _buildMenuTile(

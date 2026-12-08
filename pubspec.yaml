@@ -13,9 +13,11 @@ dependencies:
   cupertino_icons: ^1.0.2
   shared_preferences: ^2.5.6
   http: ^1.2.2
+  firebase_core: ^3.12.1
+  firebase_auth: ^5.5.1
+  cloud_firestore: ^5.6.5
   # flutter_unity_widget_plus: ^2022.2.1
   flutter_inappwebview: ^6.0.0
-
 
 dev_dependencies:
   flutter_test:
@@ -42,11 +44,18 @@ flutter:
     - assets/cloud.png
     - assets/unity/
     - assets/unity/Build/
+    - assets/dopamine_bar.png
+    - assets/cinem.png
+    - assets/danis.png
+    - assets/naufal.png
+    - assets/agus.png
+    - assets/hanif.png
+    - assets/logo_icon.png
 
 flutter_launcher_icons:
   android: true
   ios: true
-  image_path: "assets/logo.png"
+  image_path: "assets/logo_icon.png"
   adaptive_icon_background: "#FFFFFF"
-  adaptive_icon_foreground: "assets/logo.png"
-  adaptive_icon_padding: true
+  adaptive_icon_foreground: "assets/logo_icon.png"
+  remove_alpha_ios: true

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "466645674969",
+    "project_id": "chropamine",
+    "storage_bucket": "chropamine.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:466645674969:android:79e021d62d03ba5237c7c8",
+        "android_client_info": {
+          "package_name": "com.example.chropamine"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAO18UIjwyq_Ont4mAHcf1oV5h1GQKmyMc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

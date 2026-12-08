@@ -1,23 +1,111 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'progress_manager.dart';
+import 'signuppage.dart';
 import 'wheelpage.dart';
 
-class LoginPage extends StatelessWidget {
+class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
+
+  @override
+  State<LoginPage> createState() => _LoginPageState();
+}
+
+class _LoginPageState extends State<LoginPage> {
+  final TextEditingController _identifierController = TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
+
+  bool _isLoading = false;
+
+  @override
+  void dispose() {
+    _identifierController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  void _showMessage(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
+  }
+
+  Future<void> _handleLogin() async {
+    final identifier = _identifierController.text.trim();
+    final password = _passwordController.text;
+
+    if (identifier.isEmpty || password.isEmpty) {
+      _showMessage('Please enter your username/email and password.');
+      return;
+    }
+
+    setState(() => _isLoading = true);
+
+    try {
+      String emailToUse = identifier;
+
+      // Jika user memasukkan username (bukan email), ambil emailnya dari Firestore
+      if (!identifier.contains('@')) {
+        final usernameDoc = await FirebaseFirestore.instance
+            .collection('usernames')
+            .doc(identifier.toLowerCase())
+            .get();
+
+        if (!usernameDoc.exists || usernameDoc.data()?['email'] == null) {
+          _showMessage('Username not found.');
+          setState(() => _isLoading = false);
+          return;
+        }
+        emailToUse = usernameDoc.data()!['email'] as String;
+      }
+
+      // 1. Login dengan Firebase Auth
+      await FirebaseAuth.instance.signInWithEmailAndPassword(
+        email: emailToUse,
+        password: password,
+      );
+
+      // 2. Tarik semua progres & keys user dari Cloud Firestore ke HP
+      await ProgressManager.syncFromCloud();
+
+      if (!mounted) return;
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (context) => const WheelPage()),
+        (route) => false,
+      );
+    } on FirebaseAuthException catch (e) {
+      String msg = 'Login failed. Check your credentials.';
+      if (e.code == 'user-not-found' ||
+          e.code == 'wrong-password' ||
+          e.code == 'invalid-credential') {
+        msg = 'Incorrect username/email or password.';
+      } else if (e.code == 'network-request-failed') {
+        msg = 'Internet connection is required for login.';
+      }
+      _showMessage(msg);
+    } catch (e) {
+      _showMessage('An error occurred: $e');
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFFFD15B),
-      // resizeToAvoidBottomInset dikarenakan keyboard muncul agar posisi gambar tidak berantakan
-      resizeToAvoidBottomInset: false, 
+      resizeToAvoidBottomInset: false,
       body: Stack(
         children: [
-          // 1. MASKOT SI BIRU (Menempel sempurna di paling bawah layar)
+          // 1. MASKOT SI BIRU
           Align(
             alignment: Alignment.bottomCenter,
             child: Image.asset(
               'assets/sibiru.png',
-              fit: BoxFit.fitWidth, // Memenuhi lebar layar secara proporsional
+              fit: BoxFit.fitWidth,
               width: double.infinity,
               errorBuilder: (_, __, ___) => const SizedBox(),
             ),
@@ -45,17 +133,19 @@ class LoginPage extends StatelessWidget {
                     style: TextStyle(fontSize: 12, color: Colors.black54),
                   ),
                   const SizedBox(height: 32),
-                  _buildInputField(hint: 'Username'),
+                  _buildInputField(
+                    hint: 'Username or Email',
+                    controller: _identifierController,
+                  ),
                   const SizedBox(height: 16),
-                  _buildInputField(hint: 'Password', isPassword: true),
+                  _buildInputField(
+                    hint: 'Password',
+                    controller: _passwordController,
+                    isPassword: true,
+                  ),
                   const SizedBox(height: 28),
                   ElevatedButton(
-                    onPressed: () {
-                      Navigator.pushReplacement(
-                        context,
-                        MaterialPageRoute(builder: (context) => const WheelPage()),
-                      );
-                    },
+                    onPressed: _isLoading ? null : _handleLogin,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFF1E1E1E),
                       foregroundColor: Colors.white,
@@ -65,16 +155,32 @@ class LoginPage extends StatelessWidget {
                       ),
                       elevation: 0,
                     ),
-                    child: const Text(
-                      'Login',
-                      style: TextStyle(fontWeight: FontWeight.bold),
-                    ),
+                    child: _isLoading
+                        ? const SizedBox(
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Text(
+                            'Login',
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
                   ),
                   const SizedBox(height: 16),
-                  // Teks bawah jika ada
                   Center(
                     child: TextButton(
-                      onPressed: () {},
+                      onPressed: _isLoading
+                          ? null
+                          : () {
+                              Navigator.pushReplacement(
+                                context,
+                                MaterialPageRoute(
+                                    builder: (context) => const SignupPage()),
+                              );
+                            },
                       child: const Text(
                         "Doesn't have any account? Sign up Here!",
                         style: TextStyle(fontSize: 12, color: Colors.black87),
@@ -90,8 +196,13 @@ class LoginPage extends StatelessWidget {
     );
   }
 
-  Widget _buildInputField({required String hint, bool isPassword = false}) {
+  Widget _buildInputField({
+    required String hint,
+    required TextEditingController controller,
+    bool isPassword = false,
+  }) {
     return TextField(
+      controller: controller,
       obscureText: isPassword,
       decoration: InputDecoration(
         hintText: hint,
