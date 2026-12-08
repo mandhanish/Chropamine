@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'learnpage.dart';
 import 'progress_manager.dart';
+import 'unity_game_page.dart';
 
 class LevelNodeData {
   final int level;
@@ -502,20 +503,65 @@ class _MapPageState extends State<MapPage> {
     );
   }
 
+  Widget _buildOutlinedStar({
+    required bool isEarned,
+    required double size,
+    Color activeColor = const Color(0xFFFFD62C),
+    Color emptyColor = const Color(0xFFD9AE00),
+    Color outlineColor = const Color(0xFF7A5200),
+    double strokeWidth = 2.5,
+  }) {
+    final Color fillColor = isEarned ? activeColor : emptyColor;
+
+    return SizedBox(
+      width: size + strokeWidth * 2,
+      height: size + strokeWidth * 2,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          for (final offset in [
+            Offset(-strokeWidth, 0),
+            Offset(strokeWidth, 0),
+            Offset(0, -strokeWidth),
+            Offset(0, strokeWidth),
+          ])
+            Transform.translate(
+              offset: offset,
+              child: Icon(
+                Icons.star_rounded,
+                size: size,
+                color: outlineColor,
+              ),
+            ),
+          Icon(
+            Icons.star_rounded,
+            size: size,
+            color: fillColor,
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildPopupStar(bool isEarned, {double offset = 0}) {
     return Transform.translate(
       offset: Offset(0, offset),
-      child: Icon(
-        Icons.star_rounded,
+      child: _buildOutlinedStar(
+        isEarned: isEarned,
         size: 46,
-        color: isEarned ? const Color(0xFFFFB703) : const Color(0xFFD9AE00),
+        activeColor: const Color(0xFFFFB703),
+        emptyColor: const Color(0xFFD9AE00),
+        outlineColor: const Color(0xFF7A4900),
+        strokeWidth: 3.0,
       ),
     );
   }
 
   Future<void> _startLevelGame(int level) async {
-    await ProgressManager.saveLevelStars(level, 3);
-    await _refreshMapData();
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => UnityGamePage(level: level)),
+    );
+    await _refreshMapData(); // refresh bintang setelah kembali dari game
   }
 
   @override
@@ -540,7 +586,6 @@ class _MapPageState extends State<MapPage> {
                   width: screenWidth,
                   fit: BoxFit.fitWidth,
                 ),
-
                 Positioned.fill(
                   child: LayoutBuilder(
                     builder: (context, constraints) {
@@ -587,15 +632,20 @@ class _MapPageState extends State<MapPage> {
                                           child: Row(
                                             mainAxisSize: MainAxisSize.min,
                                             children: List.generate(3, (index) {
+                                              final bool earned = index < stars;
                                               return Transform.translate(
                                                 offset: Offset(
                                                     0, index == 1 ? -4 : 0),
-                                                child: Icon(
-                                                  Icons.star_rounded,
+                                                child: _buildOutlinedStar(
+                                                  isEarned: earned,
                                                   size: 24,
-                                                  color: index < stars
-                                                      ? const Color(0xFFFFD62C)
-                                                      : Colors.black26,
+                                                  activeColor:
+                                                      const Color(0xFFFFD62C),
+                                                  emptyColor: Colors.black26,
+                                                  outlineColor: earned
+                                                      ? const Color(0xFF8A5A00)
+                                                      : Colors.black38,
+                                                  strokeWidth: 2.0,
                                                 ),
                                               );
                                             }),

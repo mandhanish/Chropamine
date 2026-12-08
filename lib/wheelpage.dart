@@ -200,10 +200,8 @@ class _WheelPageState extends State<WheelPage> {
       valueListenable: ThemeManager.isDarkMode,
       builder: (context, isDark, _) {
         final bgColor = isDark ? ThemeManager.darkBg : Colors.white;
-        final invertedPillBg =
-            isDark ? Colors.white : const Color(0xFF1C1C1E);
-        final invertedPillFg =
-            isDark ? const Color(0xFF1C1C1E) : Colors.white;
+        final invertedPillBg = isDark ? Colors.white : const Color(0xFF1C1C1E);
+        final invertedPillFg = isDark ? const Color(0xFF1C1C1E) : Colors.white;
         final disabledArrowBg = isDark ? Colors.white24 : Colors.black26;
 
         final surfaceCardBg =
@@ -307,8 +305,8 @@ class _WheelPageState extends State<WheelPage> {
                             ],
                           ),
                           padding: const EdgeInsets.all(6),
-                          child: Icon(Icons.person,
-                              size: 22, color: primaryText),
+                          child:
+                              Icon(Icons.person, size: 22, color: primaryText),
                         ),
                       ),
                     ],

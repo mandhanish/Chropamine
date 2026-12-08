@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Chropamine</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #1E1E1E; overflow: hidden; }
+    #unity-canvas { position: fixed; left: 0; top: 0; display: block; background: #1E1E1E; }
+  </style>
+</head>
+<body>
+  <canvas id="unity-canvas" tabindex="-1"></canvas>
+  <script src="Build/ChropamineBuild.loader.js"></script>
+  <script>
+    var canvas = document.querySelector("#unity-canvas");
+    // Ukuran canvas = ukuran layar WebView (dalam px), dihitung ulang saat layar berubah
+    function fit() {
+      canvas.style.width = window.innerWidth + "px";
+      canvas.style.height = window.innerHeight + "px";
+    }
+    fit();
+    window.addEventListener("resize", fit);
+
+    createUnityInstance(canvas, {
+      dataUrl: "Build/ChropamineBuild.data",
+      frameworkUrl: "Build/ChropamineBuild.framework.js",
+      codeUrl: "Build/ChropamineBuild.wasm",
+      streamingAssetsUrl: "StreamingAssets",
+      companyName: "DefaultCompany",
+      productName: "Chropamine",
+      productVersion: "1.0",
+      devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2)
+    }).then(function (instance) {
+      window.unityInstance = instance;   // dipakai Flutter untuk SendMessage
+      fit();
+      console.log('canvas css=' + canvas.style.width + 'x' + canvas.style.height +
+        ' buffer=' + canvas.width + 'x' + canvas.height +
+        ' inner=' + window.innerWidth + 'x' + window.innerHeight +
+        ' dpr=' + window.devicePixelRatio);
+    }).catch(function (message) {
+      console.error(message);
+    });
+  </script>
+</body>
+</html>
